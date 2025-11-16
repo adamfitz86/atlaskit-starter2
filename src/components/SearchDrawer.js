@@ -1,6 +1,7 @@
 import PropTypes from 'prop-types';
 import React, { Component } from "react";
 import SearchResults from "./SearchResults";
+import AtlassianTasksDrawer from "./AtlassianTasksDrawer";
 
 const items = [
   { name: 'Events', link: '/#events', description: 'List of events.' },
@@ -9,6 +10,11 @@ const items = [
   { name: 'Travel Plans', link: '/#travel-plans', description: 'People\'s travel plans.' },
   { name: 'Branches', link: '/#branches', description: 'All BitBucket branches you have access to.' },
   { name: 'Pages', link: '/#pages', description: 'Confluence pages you have made.' },
+];
+
+const commandItems = [
+  { name: '/atlassian', description: 'Show your next best tasks from Atlassian (urgent Jira items and pipeline failures)' },
+  { name: '/jira', description: 'Alias for /atlassian - show urgent tasks' },
 ];
 
 export default class SearchDrawer extends Component {
@@ -20,17 +26,66 @@ export default class SearchDrawer extends Component {
   state = {
     searchString: '',
     results: items,
+    showAtlassianTasks: false,
   };
 
   filterChange = () => {
+    const searchString = this.searchInput.value;
+    const isAtlassianCommand = searchString.toLowerCase() === '/atlassian' || searchString.toLowerCase() === '/jira';
+    
     this.setState({
-      searchString: this.searchInput.value
+      searchString,
+      showAtlassianTasks: isAtlassianCommand
     });
   };
 
   searchResults = () => {
-    const {results, searchString} = this.state;
+    const {results, searchString, showAtlassianTasks} = this.state;
 
+    // Show Atlassian tasks if command is entered
+    if (showAtlassianTasks) {
+      return (
+        <AtlassianTasksDrawer
+          onItemClicked={() => {
+            this.props.onResultClicked();
+            this.searchInput.value = '';
+            this.filterChange();
+          }}
+        />
+      );
+    }
+
+    // Check if user is typing a command
+    if (searchString.startsWith('/')) {
+      const matchingCommands = commandItems.filter(
+        c => c.name.toLowerCase().indexOf(searchString.toLowerCase()) >= 0
+      );
+      
+      if (matchingCommands.length > 0) {
+        return (
+          <SearchResults
+            matchingResults={matchingCommands.map(cmd => ({
+              name: cmd.name,
+              description: cmd.description,
+              link: '#',
+              isCommand: true
+            }))}
+            onResultClicked={(result) => {
+              if (result.isCommand && (result.name === '/atlassian' || result.name === '/jira')) {
+                this.searchInput.value = result.name;
+                this.filterChange();
+                return;
+              }
+              this.props.onResultClicked();
+              this.searchInput.value = '';
+              this.filterChange();
+            }}
+          />
+        );
+      }
+    }
+
+    // Regular search results
     const matchingResults = results.filter(
       c => (
         c.name.toLowerCase().indexOf(searchString.toLowerCase()) >= 0 ||
@@ -55,7 +110,7 @@ export default class SearchDrawer extends Component {
       <div>
         <input
           type="text"
-          placeholder="Search..."
+          placeholder="Search... (try /atlassian for urgent tasks)"
           onKeyUp={this.filterChange}
           ref={el => {
             this.searchInput = el;

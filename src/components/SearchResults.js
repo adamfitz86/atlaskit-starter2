@@ -26,13 +26,39 @@ export default class SearchResults extends Component {
         {
           this.props.matchingResults.map(result => (
             <li key={result.name} style={{padding: 8}}>
-              <Link
-                to={result.link}
-                onClick={this.props.onResultClicked}
-              >
-                {result.name}
-              </Link>
-              <span style={{display: 'block'}}>{result.description}</span>
+              {result.isCommand ? (
+                <div
+                  style={{
+                    cursor: 'pointer',
+                    padding: '8px',
+                    borderRadius: '4px',
+                    backgroundColor: '#f4f5f7',
+                    border: '1px solid #dfe1e6'
+                  }}
+                  onClick={() => this.props.onResultClicked(result)}
+                >
+                  <span style={{
+                    fontWeight: 600,
+                    color: '#0052cc',
+                    fontFamily: 'monospace'
+                  }}>
+                    {result.name}
+                  </span>
+                  <span style={{display: 'block', fontSize: '12px', color: '#6b778c'}}>
+                    {result.description}
+                  </span>
+                </div>
+              ) : (
+                <div>
+                  <Link
+                    to={result.link}
+                    onClick={this.props.onResultClicked}
+                  >
+                    {result.name}
+                  </Link>
+                  <span style={{display: 'block'}}>{result.description}</span>
+                </div>
+              )}
             </li>
           ))
         }
